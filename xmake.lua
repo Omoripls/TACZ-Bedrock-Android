@@ -8,7 +8,15 @@ add_rules("mode.release", "mode.debug")
 local dependencies = os.getenv("TACZ_DEPS") or path.join(os.projectdir(), ".deps")
 local generated = path.join(os.projectdir(), "build", "generated")
 
+option("mc_target")
+    set_default("26.70")
+    set_showmenu(true)
+    set_description("Target game build: 26.70 (1.26.70.03_RC2, default) or 26.71 (1.26.71.01_RC0)")
+option_end()
+
 target("tacz_bedrock")
+    add_options("mc_target")
+    if has_config("mc_target") and get_config("mc_target") == "26.71" then add_defines("TACZ_TARGET_MC_26_71=1") end
     set_kind("shared")
     set_languages("c11", "c++20")
     set_runtimes("c++_shared")
