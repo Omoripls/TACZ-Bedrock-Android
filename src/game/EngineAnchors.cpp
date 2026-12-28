@@ -1,6 +1,12 @@
 #include "BulletHoles3D.hpp"
 #include "EngineAnchors.hpp"
+#if defined(TACZ_TARGET_MC_26_71)
 #include "Minecraft26_71.hpp"
+#define TACZ_MC_LABEL "1.26.71.01_RC0"
+#else
+#include "Minecraft26_70.hpp"
+#define TACZ_MC_LABEL "1.26.70.03_RC2"
+#endif
 #include "ScriptBridge.hpp"
 #include <nlohmann/json.hpp>
 
@@ -1943,7 +1949,7 @@ AnchorReport EngineAnchors::probe() {
     __android_log_print(
         ANDROID_LOG_INFO,
         kTag,
-        "libminecraftpe.so base=0x%lx textEnd=0x%lx buildId1.26.71.01=%s",
+        "libminecraftpe.so base=0x%lx textEnd=0x%lx buildId" TACZ_MC_LABEL "=%s",
         static_cast<unsigned long>(match.base),
         static_cast<unsigned long>(match.textEnd),
         match.buildIdOk ? "MATCH" : "MISMATCH"
@@ -1953,7 +1959,7 @@ AnchorReport EngineAnchors::probe() {
         __android_log_print(
             ANDROID_LOG_WARN,
             kTag,
-            "Skipping RVA prologue checks: binary BuildID differs from 1.26.71.01_RC0"
+            "Skipping RVA prologue checks: binary BuildID differs from " TACZ_MC_LABEL
         );
         return mReport;
     }
@@ -2097,7 +2103,7 @@ bool EngineAnchors::installHooks(
     PhdrMatch match{};
     dl_iterate_phdr(phdrCallback, &match);
     if (!match.found || !match.buildIdOk) {
-        __android_log_print(ANDROID_LOG_WARN, kTag, "Hooks skipped: BuildID != 1.26.71.01_RC0");
+        __android_log_print(ANDROID_LOG_WARN, kTag, "Hooks skipped: BuildID != " TACZ_MC_LABEL);
         return false;
     }
 

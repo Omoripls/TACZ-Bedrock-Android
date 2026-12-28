@@ -191,15 +191,24 @@ bool install(uintptr_t engineBase, void* evalTarget, SignalHandler handler) {
     if (!callbackLibrary) return false;
 
     using Api = QuickJs;
+#if defined(TACZ_TARGET_MC_26_71)
+    constexpr uintptr_t kJsGlobal = 0x7af23d8, kJsFunction = 0x7af049c, kJsDefine = 0x7afa31c,
+        kJsString = 0x7aedaa4, kJsToString = 0x7aef970, kJsFreeString = 0x7aefd64,
+        kJsException = 0x7af248c, kJsFreeValue = 0x7af0e00;
+#else  // 1.26.70.03: named JS_* exports, JS_FreeValue wrapper is the stub before JS_MarkValue
+    constexpr uintptr_t kJsGlobal = 0x7aec834, kJsFunction = 0x7aea8f4, kJsDefine = 0x7af4538,
+        kJsString = 0x7ae7ff8, kJsToString = 0x7ae9e68, kJsFreeString = 0x7aea264,
+        kJsException = 0x7aec8ec, kJsFreeValue = 0x7aeb240;
+#endif
     gJs = {
-        reinterpret_cast<decltype(Api::global)>(engineBase + 0x7af23d8),
-        reinterpret_cast<decltype(Api::function)>(engineBase + 0x7af049c),
-        reinterpret_cast<decltype(Api::define)>(engineBase + 0x7afa31c),
-        reinterpret_cast<decltype(Api::string)>(engineBase + 0x7aedaa4),
-        reinterpret_cast<decltype(Api::toString)>(engineBase + 0x7aef970),
-        reinterpret_cast<decltype(Api::freeString)>(engineBase + 0x7aefd64),
-        reinterpret_cast<decltype(Api::exception)>(engineBase + 0x7af248c),
-        reinterpret_cast<decltype(Api::freeValue)>(engineBase + 0x7af0e00),
+        reinterpret_cast<decltype(Api::global)>(engineBase + kJsGlobal),
+        reinterpret_cast<decltype(Api::function)>(engineBase + kJsFunction),
+        reinterpret_cast<decltype(Api::define)>(engineBase + kJsDefine),
+        reinterpret_cast<decltype(Api::string)>(engineBase + kJsString),
+        reinterpret_cast<decltype(Api::toString)>(engineBase + kJsToString),
+        reinterpret_cast<decltype(Api::freeString)>(engineBase + kJsFreeString),
+        reinterpret_cast<decltype(Api::exception)>(engineBase + kJsException),
+        reinterpret_cast<decltype(Api::freeValue)>(engineBase + kJsFreeValue),
     };
     {
         std::lock_guard lock(gMutex);
