@@ -1,0 +1,53 @@
+name: Build LeviPack
+
+on:
+  workflow_dispatch:
+    inputs:
+      mc_target:
+        description: "Target game build (26.70 or 26.71)"
+        default: "26.70"
+        type: choice
+        options: ["26.70", "26.71"]
+  push:
+    branches: ["port-26.70.03"]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake unzip
+      - name: Install xmake
+        run: |
+          curl -fsSL https://xmake.io/shget.text | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install Android NDK r28c
+        run: |
+          curl -fsSL -o ndk.zip https://dl.google.com/android/repository/android-ndk-r28c-linux.zip
+          unzip -q ndk.zip -d "$RUNNER_TEMP"
+          echo "NDK=$RUNNER_TEMP/android-ndk-r28c" >> "$GITHUB_ENV"
+      - name: Configure
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          source ~/.xmake/profile 2>/dev/null || true
+          TARGET="${{ github.event.inputs.mc_target || '26.70' }}"
+          xmake f -p android -a arm64-v8a -m release --ndk="$NDK" --ndk_sdkver=28 --mc_target="$TARGET" -y
+      - name: Build
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          source ~/.xmake/profile 2>/dev/null || true
+          xmake -r -y -v 2>&1 | tee build.log
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tacz-bedrock-${{ github.event.inputs.mc_target || '26.70' }}
+          path: |
+            dist/
+            build.log
